@@ -245,3 +245,31 @@
         grid-template-columns: 1fr;
     }
 }
+
+.link-formulario {
+    text-align: center;
+    margin-top: 20px;
+}
+
+.link-formulario a {
+    color: var(--verde);
+    font-weight: bold;
+    text-decoration: underline;
+}
+
+.usuario-menu {
+    color: var(--dourado);
+    font-weight: bold;
+}
+
+.btn-sair {
+    background-color: transparent;
+    color: var(--branco);
+    border: 1px solid var(--dourado);
+    padding: 6px 14px;
+    border-radius: 6px;
+}
+
+.btn-sair:hover {
+    background-color: var(--dourado);
+}
