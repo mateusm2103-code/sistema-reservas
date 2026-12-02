@@ -1,0 +1,16 @@
+frontend/index.html
+frontend/package-lock.json
+frontend/package.json
+frontend/src/App.jsx
+frontend/src/components/AmbienteCard.jsx
+frontend/src/components/MesaCard.jsx
+frontend/src/components/Navbar.jsx
+frontend/src/main.jsx
+frontend/src/pages/Admin.jsx
+frontend/src/pages/Ambientes.jsx
+frontend/src/pages/Cadastro.jsx
+frontend/src/pages/Home.jsx
+frontend/src/pages/Login.jsx
+frontend/src/pages/Mesas.jsx
+frontend/src/pages/NotFound.jsx
+frontend/src/pages/Reservas.jsx
