@@ -3,9 +3,12 @@ import cors from "cors";
 import dotenv from "dotenv";
 
 import pool from "./config/database.js";
+
 import mesaRoutes from "./routes/mesaRoutes.js";
 import ambienteRoutes from "./routes/ambienteRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
+import reservaRoutes from "./routes/reservaRoutes.js";
+import avaliacaoRoutes from "./routes/avaliacaoRoutes.js";
 
 dotenv.config();
 
@@ -23,6 +26,8 @@ app.get("/", (req, res) => {
 app.use("/mesas", mesaRoutes);
 app.use("/ambientes", ambienteRoutes);
 app.use("/auth", authRoutes);
+app.use("/reservas", reservaRoutes);
+app.use("/avaliacoes", avaliacaoRoutes);
 
 const PORT = process.env.PORT || 3000;
 
@@ -31,6 +36,7 @@ async function iniciarServidor() {
         if (!process.env.JWT_SECRET) {
             throw new Error("JWT_SECRET não configurado.");
         }
+
         await pool.query("SELECT 1");
 
         console.log("Conectado ao MySQL com sucesso!");

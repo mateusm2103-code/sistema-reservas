@@ -58,3 +58,46 @@ export function buscarPerfil(token) {
         }
     });
 }
+
+export function salvarRegistro(caminho, dados, token, id = null) {
+    return requisicao(
+        id ? `${caminho}/${id}` : caminho,
+        {
+            method: id ? "PUT" : "POST",
+            headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${token}`
+            },
+            body: JSON.stringify(dados)
+        }
+    );
+}
+
+export function excluirRegistro(caminho, id, token) {
+    return requisicao(`${caminho}/${id}`, {
+        method: "DELETE",
+        headers: {
+            Authorization: `Bearer ${token}`
+        }
+    });
+}
+
+export function buscarReservas(token) {
+    return requisicao("/reservas", {
+        headers: {
+            Authorization: `Bearer ${token}`
+        }
+    });
+}
+
+export function cadastrarReserva(dados, token) {
+    return salvarRegistro("/reservas", dados, token);
+}
+
+export function alterarStatusReserva(id, status, token) {
+    return salvarRegistro("/reservas", { status }, token, id);
+}
+
+export function cadastrarAvaliacao(dados, token) {
+    return salvarRegistro("/avaliacoes", dados, token);
+}
