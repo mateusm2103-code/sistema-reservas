@@ -1,16 +1,27 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import MesaCard from "../components/MesaCard";
+import { buscarMesas } from "../services/api";
 
 function Mesas() {
+    const [mesas, setMesas] = useState([]);
     const [filtro, setFiltro] = useState("todas");
+    const [carregando, setCarregando] = useState(true);
+    const [erro, setErro] = useState("");
 
-    const mesas = [
-        { id: 1, numero: 1, capacidade: 4, disponivel: true },
-        { id: 2, numero: 2, capacidade: 2, disponivel: false },
-        { id: 3, numero: 3, capacidade: 6, disponivel: true },
-        { id: 4, numero: 4, capacidade: 8, disponivel: true },
-        { id: 5, numero: 5, capacidade: 4, disponivel: false }
-    ];
+    useEffect(() => {
+        async function carregarMesas() {
+            try {
+                const dados = await buscarMesas();
+                setMesas(dados);
+            } catch (erro) {
+                setErro(erro.message);
+            } finally {
+                setCarregando(false);
+            }
+        }
+
+        carregarMesas();
+    }, []);
 
     const mesasFiltradas = mesas.filter(mesa => {
         if (filtro === "disponiveis") return mesa.disponivel;
@@ -18,6 +29,10 @@ function Mesas() {
 
         return true;
     });
+
+    if (carregando) return <p>Carregando mesas...</p>;
+
+    if (erro) return <p className="mensagem-erro">{erro}</p>;
 
     return (
         <div>
