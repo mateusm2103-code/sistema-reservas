@@ -5,6 +5,8 @@ import {
     useEffect
 } from "react";
 
+import { useQueryClient } from "@tanstack/react-query";
+
 import {
     realizarLogin,
     buscarPerfil
@@ -13,6 +15,8 @@ import {
 const AuthContext = createContext();
 
 export function AuthProvider({ children }) {
+    const queryClient = useQueryClient();
+
     const [usuario, setUsuario] = useState(null);
 
     const [token, setToken] = useState(
@@ -38,6 +42,7 @@ export function AuthProvider({ children }) {
                     sessionStorage.removeItem("token");
                     setToken(null);
                     setUsuario(null);
+                    queryClient.clear();
                 }
             } finally {
                 if (ativo) {
@@ -51,10 +56,12 @@ export function AuthProvider({ children }) {
         return () => {
             ativo = false;
         };
-    }, [token]);
+    }, [token, queryClient]);
 
     async function entrar(email, senha) {
         const dados = await realizarLogin({ email, senha });
+
+        queryClient.clear();
 
         sessionStorage.setItem("token", dados.token);
 
@@ -67,8 +74,11 @@ export function AuthProvider({ children }) {
 
     function sair() {
         sessionStorage.removeItem("token");
+
         setToken(null);
         setUsuario(null);
+
+        queryClient.clear();
     }
 
     return (

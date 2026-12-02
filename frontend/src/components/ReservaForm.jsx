@@ -1,4 +1,11 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
+
+import {
+    useQuery,
+    useMutation,
+    useQueryClient
+} from "@tanstack/react-query";
+
 import { useAuth } from "../contexts/AuthContext";
 
 import {
@@ -8,44 +15,28 @@ import {
 
 function ReservaForm({ aoReservar }) {
     const { token } = useAuth();
+    const queryClient = useQueryClient();
 
-    const [mesas, setMesas] = useState([]);
     const [mesaId, setMesaId] = useState("");
     const [data, setData] = useState("");
     const [horario, setHorario] = useState("");
     const [quantidade, setQuantidade] = useState(1);
-    const [erro, setErro] = useState("");
     const [sucesso, setSucesso] = useState("");
-    const [carregando, setCarregando] = useState(true);
-    const [salvando, setSalvando] = useState(false);
 
-    useEffect(() => {
-        buscarMesas()
-            .then(setMesas)
-            .catch(erro => setErro(erro.message))
-            .finally(() => setCarregando(false));
-    }, []);
+    const {
+        data: mesas = [],
+        isPending,
+        isError,
+        error
+    } = useQuery({
+        queryKey: ["mesas"],
+        queryFn: buscarMesas
+    });
 
-    const mesasDisponiveis = mesas.filter(mesa =>
-        mesa.disponivel &&
-        mesa.capacidade >= Number(quantidade)
-    );
+    const mutation = useMutation({
+        mutationFn: dados => cadastrarReserva(dados, token),
 
-    async function reservar(evento) {
-        evento.preventDefault();
-
-        setErro("");
-        setSucesso("");
-        setSalvando(true);
-
-        try {
-            const resposta = await cadastrarReserva({
-                mesa_id: Number(mesaId),
-                data,
-                horario,
-                quantidade: Number(quantidade)
-            }, token);
-
+        onSuccess: async resposta => {
             setSucesso(resposta.mensagem);
 
             setMesaId("");
@@ -53,21 +44,51 @@ function ReservaForm({ aoReservar }) {
             setHorario("");
             setQuantidade(1);
 
-            aoReservar();
+            await queryClient.invalidateQueries({
+                queryKey: ["reservas"]
+            });
 
-        } catch (erro) {
-            setErro(erro.message);
-        } finally {
-            setSalvando(false);
+            aoReservar?.();
         }
+    });
+
+    const mesasDisponiveis = mesas.filter(mesa =>
+        mesa.disponivel &&
+        mesa.capacidade >= Number(quantidade)
+    );
+
+    function reservar(evento) {
+        evento.preventDefault();
+
+        setSucesso("");
+
+        mutation.mutate({
+            mesa_id: Number(mesaId),
+            data,
+            horario,
+            quantidade: Number(quantidade)
+        });
     }
 
     return (
         <form className="formulario" onSubmit={reservar}>
             <h2>Realizar reserva</h2>
 
-            {erro && <p className="mensagem-erro">{erro}</p>}
-            {sucesso && <p className="mensagem-sucesso">{sucesso}</p>}
+            {isError && (
+                <p className="mensagem-erro">
+                    {error.message}
+                </p>
+            )}
+
+            {mutation.isError && (
+                <p className="mensagem-erro">
+                    {mutation.error.message}
+                </p>
+            )}
+
+            {sucesso && (
+                <p className="mensagem-sucesso">{sucesso}</p>
+            )}
 
             <div className="campo">
                 <label>Quantidade de pessoas</label>
@@ -92,7 +113,11 @@ function ReservaForm({ aoReservar }) {
                     onChange={e => setMesaId(e.target.value)}
                     required
                 >
-                    <option value="">Selecione uma mesa</option>
+                    <option value="">
+                        {isPending
+                            ? "Carregando mesas..."
+                            : "Selecione uma mesa"}
+                    </option>
 
                     {mesasDisponiveis.map(mesa => (
                         <option key={mesa.id} value={mesa.id}>
@@ -136,9 +161,15 @@ function ReservaForm({ aoReservar }) {
             <button
                 className="btn"
                 type="submit"
-                disabled={salvando || carregando}
+                disabled={
+                    mutation.isPending ||
+                    isPending ||
+                    isError
+                }
             >
-                {salvando ? "Reservando..." : "Confirmar reserva"}
+                {mutation.isPending
+                    ? "Reservando..."
+                    : "Confirmar reserva"}
             </button>
         </form>
     );

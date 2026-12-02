@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../contexts/AuthContext";
 
 import {
@@ -10,6 +11,7 @@ import {
 
 function Gerenciamento({ tipo }) {
     const { token } = useAuth();
+    const queryClient = useQueryClient();
 
     const ehMesa = tipo === "mesas";
     const caminho = `/${tipo}`;
@@ -47,6 +49,7 @@ function Gerenciamento({ tipo }) {
             } else {
                 setRegistros(await buscarAmbientes());
             }
+
         } catch (erro) {
             setErro(erro.message);
         } finally {
@@ -97,6 +100,15 @@ function Gerenciamento({ tipo }) {
 
             setSucesso(resposta.mensagem);
             limparFormulario();
+
+            await queryClient.invalidateQueries({
+                queryKey: ["mesas"]
+            });
+
+            await queryClient.invalidateQueries({
+                queryKey: ["ambientes"]
+            });
+
             await carregarDados();
 
         } catch (erro) {
@@ -113,7 +125,8 @@ function Gerenciamento({ tipo }) {
 
         setFormulario({
             ...formularioInicial,
-            ...registro
+            ...registro,
+            descricao: registro.descricao ?? ""
         });
 
         window.scrollTo({
@@ -142,6 +155,14 @@ function Gerenciamento({ tipo }) {
                 limparFormulario();
             }
 
+            await queryClient.invalidateQueries({
+                queryKey: ["mesas"]
+            });
+
+            await queryClient.invalidateQueries({
+                queryKey: ["ambientes"]
+            });
+
             await carregarDados();
 
         } catch (erro) {
@@ -163,6 +184,7 @@ function Gerenciamento({ tipo }) {
                     <>
                         <div className="campo">
                             <label>Número da mesa</label>
+
                             <input
                                 name="numero"
                                 type="number"
@@ -175,6 +197,7 @@ function Gerenciamento({ tipo }) {
 
                         <div className="campo">
                             <label>Ambiente</label>
+
                             <select
                                 name="ambiente_id"
                                 value={formulario.ambiente_id}
@@ -203,6 +226,7 @@ function Gerenciamento({ tipo }) {
                                 checked={formulario.disponivel}
                                 onChange={alterarCampo}
                             />
+
                             Mesa disponível
                         </label>
                     </>
@@ -210,6 +234,7 @@ function Gerenciamento({ tipo }) {
                     <>
                         <div className="campo">
                             <label>Nome do ambiente</label>
+
                             <input
                                 name="nome"
                                 value={formulario.nome}
@@ -221,6 +246,7 @@ function Gerenciamento({ tipo }) {
 
                         <div className="campo">
                             <label>Descrição</label>
+
                             <textarea
                                 name="descricao"
                                 value={formulario.descricao}
@@ -233,6 +259,7 @@ function Gerenciamento({ tipo }) {
 
                 <div className="campo">
                     <label>Capacidade</label>
+
                     <input
                         type="number"
                         name="capacidade"
@@ -298,7 +325,9 @@ function Gerenciamento({ tipo }) {
 
                                 {ehMesa ? (
                                     <>
-                                        <p>Ambiente: {registro.ambiente}</p>
+                                        <p>
+                                            Ambiente: {registro.ambiente}
+                                        </p>
 
                                         <p className={
                                             registro.disponivel

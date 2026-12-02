@@ -1,4 +1,11 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState } from "react";
+
+import {
+    useQuery,
+    useMutation,
+    useQueryClient
+} from "@tanstack/react-query";
+
 import { useAuth } from "../contexts/AuthContext";
 import AvaliacaoForm from "./AvaliacaoForm";
 
@@ -7,35 +14,39 @@ import {
     alterarStatusReserva
 } from "../services/api";
 
-function ListaReservas({ atualizacao = 0 }) {
+function ListaReservas() {
     const { usuario, token } = useAuth();
+    const queryClient = useQueryClient();
+
+    const [sucesso, setSucesso] = useState("");
 
     const administrador =
         usuario.perfil === "administrador";
 
-    const [reservas, setReservas] = useState([]);
-    const [erro, setErro] = useState("");
-    const [sucesso, setSucesso] = useState("");
-    const [carregando, setCarregando] = useState(true);
-    const [salvando, setSalvando] = useState(false);
+    const {
+        data: reservas = [],
+        isPending,
+        isError,
+        error
+    } = useQuery({
+        queryKey: ["reservas", usuario.id, usuario.perfil],
+        queryFn: () => buscarReservas(token)
+    });
 
-    const carregar = useCallback(async () => {
-        setCarregando(true);
+    const mutation = useMutation({
+        mutationFn: ({ id, status }) =>
+            alterarStatusReserva(id, status, token),
 
-        try {
-            setReservas(await buscarReservas(token));
-        } catch (erro) {
-            setErro(erro.message);
-        } finally {
-            setCarregando(false);
+        onSuccess: async resposta => {
+            setSucesso(resposta.mensagem);
+
+            await queryClient.invalidateQueries({
+                queryKey: ["reservas"]
+            });
         }
-    }, [token]);
+    });
 
-    useEffect(() => {
-        carregar();
-    }, [carregar, atualizacao]);
-
-    async function alterarStatus(id, status) {
+    function alterarStatus(id, status) {
         if (
             status === "cancelada" &&
             !window.confirm("Deseja cancelar esta reserva?")
@@ -43,23 +54,8 @@ function ListaReservas({ atualizacao = 0 }) {
             return;
         }
 
-        setErro("");
         setSucesso("");
-        setSalvando(true);
-
-        try {
-            const resposta = await alterarStatusReserva(
-                id, status, token
-            );
-
-            setSucesso(resposta.mensagem);
-            await carregar();
-
-        } catch (erro) {
-            setErro(erro.message);
-        } finally {
-            setSalvando(false);
-        }
+        mutation.mutate({ id, status });
     }
 
     return (
@@ -70,10 +66,21 @@ function ListaReservas({ atualizacao = 0 }) {
                     : "Minhas reservas"}
             </h2>
 
-            {erro && <p className="mensagem-erro">{erro}</p>}
-            {sucesso && <p className="mensagem-sucesso">{sucesso}</p>}
+            {isError && (
+                <p className="mensagem-erro">{error.message}</p>
+            )}
 
-            {carregando ? (
+            {mutation.isError && (
+                <p className="mensagem-erro">
+                    {mutation.error.message}
+                </p>
+            )}
+
+            {sucesso && (
+                <p className="mensagem-sucesso">{sucesso}</p>
+            )}
+
+            {isPending ? (
                 <p>Carregando reservas...</p>
             ) : reservas.length === 0 ? (
                 <p>Nenhuma reserva encontrada.</p>
@@ -95,7 +102,10 @@ function ListaReservas({ atualizacao = 0 }) {
                                     .reverse().join("/")}
                             </p>
 
-                            <p>Horário: {reserva.horario.slice(0, 5)}</p>
+                            <p>
+                                Horário: {reserva.horario.slice(0, 5)}
+                            </p>
+
                             <p>Pessoas: {reserva.quantidade}</p>
 
                             <span className={`status ${reserva.status}`}>
@@ -107,7 +117,7 @@ function ListaReservas({ atualizacao = 0 }) {
                                     reserva.status === "pendente" && (
                                     <button
                                         className="btn"
-                                        disabled={salvando}
+                                        disabled={mutation.isPending}
                                         onClick={() => alterarStatus(
                                             reserva.id, "confirmada"
                                         )}
@@ -120,7 +130,7 @@ function ListaReservas({ atualizacao = 0 }) {
                                     reserva.status === "confirmada" && (
                                     <button
                                         className="btn"
-                                        disabled={salvando}
+                                        disabled={mutation.isPending}
                                         onClick={() => alterarStatus(
                                             reserva.id, "concluida"
                                         )}
@@ -133,7 +143,7 @@ function ListaReservas({ atualizacao = 0 }) {
                                     .includes(reserva.status) && (
                                     <button
                                         className="btn-excluir"
-                                        disabled={salvando}
+                                        disabled={mutation.isPending}
                                         onClick={() => alterarStatus(
                                             reserva.id, "cancelada"
                                         )}
@@ -161,7 +171,10 @@ function ListaReservas({ atualizacao = 0 }) {
                                     reservaId={reserva.id}
                                     aoAvaliar={mensagem => {
                                         setSucesso(mensagem);
-                                        carregar();
+
+                                        queryClient.invalidateQueries({
+                                            queryKey: ["reservas"]
+                                        });
                                     }}
                                 />
                             )}
