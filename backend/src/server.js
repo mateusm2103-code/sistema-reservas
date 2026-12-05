@@ -1,7 +1,6 @@
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
-
 import pool from "./config/database.js";
 
 import mesaRoutes from "./routes/mesaRoutes.js";
@@ -41,12 +40,20 @@ async function iniciarServidor() {
 
         console.log("Conectado ao MySQL com sucesso!");
 
-        app.listen(PORT, () => {
+        app.listen(PORT, "0.0.0.0", () => {
             console.log(`Servidor rodando na porta ${PORT}`);
         });
 
     } catch (erro) {
-        console.error("Erro ao iniciar servidor:", erro.message);
+        console.error("Erro ao iniciar servidor:", {
+            codigo: erro.code,
+            mensagem: erro.message,
+            causas: erro.errors?.map(e => ({
+                codigo: e.code,
+                mensagem: e.message
+            }))
+        });
+
         process.exit(1);
     }
 }
